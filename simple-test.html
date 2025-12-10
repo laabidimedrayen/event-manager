@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Simple POST Test</title>
+    <style>
+        body {
+            font-family: Arial;
+            padding: 40px;
+            background: #f5f5f5;
+        }
+
+        .box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        button {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #4f46e5;
+        }
+
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🧪 Simple POST Test</h1>
+
+    <div class="box">
+        <h2>Test 1: Create Event via Gateway</h2>
+        <button onclick="testGateway()">Test POST to Gateway (port 3000)</button>
+        <div id="gatewayResult"></div>
+    </div>
+
+    <div class="box">
+        <h2>Test 2: Create Event Direct to Events Service</h2>
+        <button onclick="testDirect()">Test POST to Events Service (port 3001)</button>
+        <div id="directResult"></div>
+    </div>
+
+    <div class="box">
+        <h2>Test 3: GET Request (Should Work)</h2>
+        <button onclick="testGet()">Test GET Request</button>
+        <div id="getResult"></div>
+    </div>
+
+    <script>
+        async function testGateway() {
+            const resultDiv = document.getElementById('gatewayResult');
+            resultDiv.innerHTML = '<div class="result">⏳ Sending POST request to Gateway...</div>';
+
+            try {
+                const response = await fetch('http://localhost:3000/api/events', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: "Browser Test Event",
+                        description: "Testing from browser",
+                        date: "2025-06-15",
+                        location: "Paris",
+                        capacity: 100
+                    })
+                });
+
+                const data = await response.json();
+                resultDiv.innerHTML = `<div class="result success">✅ SUCCESS!\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ ERROR!\n${error.message}\n\nThis might be a CORS issue or the service is not responding.</div>`;
+            }
+        }
+
+        async function testDirect() {
+            const resultDiv = document.getElementById('directResult');
+            resultDiv.innerHTML = '<div class="result">⏳ Sending POST request directly to Events Service...</div>';
+
+            try {
+                const response = await fetch('http://localhost:3001/api/events', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: "Direct Test Event",
+                        description: "Testing direct connection",
+                        date: "2025-06-15",
+                        location: "Lyon",
+                        capacity: 50
+                    })
+                });
+
+                const data = await response.json();
+                resultDiv.innerHTML = `<div class="result success">✅ SUCCESS!\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ ERROR!\n${error.message}</div>`;
+            }
+        }
+
+        async function testGet() {
+            const resultDiv = document.getElementById('getResult');
+            resultDiv.innerHTML = '<div class="result">⏳ Sending GET request...</div>';
+
+            try {
+                const response = await fetch('http://localhost:3000/api/events');
+                const data = await response.json();
+                resultDiv.innerHTML = `<div class="result success">✅ SUCCESS!\nStatus: ${response.status}\nEvents: ${data.count}\n${JSON.stringify(data, null, 2)}</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ ERROR!\n${error.message}</div>`;
+            }
+        }
+
+        // Auto-run GET test on load
+        window.addEventListener('load', () => {
+            console.log('Page loaded, ready to test');
+        });
+    </script>
+</body>
+
+</html>

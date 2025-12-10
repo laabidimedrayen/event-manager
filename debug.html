@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Event Creation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #4f46e5;
+        }
+
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔍 Event Creation Debugger</h1>
+
+    <!-- Test 1: Health Check -->
+    <div class="test-section">
+        <h2>Test 1: Health Check</h2>
+        <button onclick="testHealth()">Check Services Health</button>
+        <div id="healthResult" class="result" style="display:none;"></div>
+    </div>
+
+    <!-- Test 2: Get Events -->
+    <div class="test-section">
+        <h2>Test 2: Get All Events</h2>
+        <button onclick="testGetEvents()">Get Events</button>
+        <div id="getEventsResult" class="result" style="display:none;"></div>
+    </div>
+
+    <!-- Test 3: Create Event (Simple) -->
+    <div class="test-section">
+        <h2>Test 3: Create Event (Simple Test)</h2>
+        <button onclick="testCreateSimple()">Create Test Event</button>
+        <div id="createSimpleResult" class="result" style="display:none;"></div>
+    </div>
+
+    <!-- Test 4: Create Event (Form) -->
+    <div class="test-section">
+        <h2>Test 4: Create Event (Custom Form)</h2>
+        <form id="testForm" onsubmit="testCreateForm(event)">
+            <label>Title:</label>
+            <input type="text" id="title" value="My Test Event" required>
+
+            <label>Description:</label>
+            <textarea id="description" required>This is a test event</textarea>
+
+            <label>Date:</label>
+            <input type="date" id="date" value="2025-06-01" required>
+
+            <label>Location:</label>
+            <input type="text" id="location" value="Paris" required>
+
+            <label>Capacity:</label>
+            <input type="number" id="capacity" value="100" required>
+
+            <button type="submit">Create Event</button>
+        </form>
+        <div id="createFormResult" class="result" style="display:none;"></div>
+    </div>
+
+    <!-- Test 5: CORS Test -->
+    <div class="test-section">
+        <h2>Test 5: CORS Check</h2>
+        <button onclick="testCORS()">Test CORS</button>
+        <div id="corsResult" class="result" style="display:none;"></div>
+    </div>
+
+    <!-- Console Log -->
+    <div class="test-section">
+        <h2>Console Log</h2>
+        <div id="consoleLog" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000';
+
+        function log(message, type = 'info') {
+            const consoleLog = document.getElementById('consoleLog');
+            const timestamp = new Date().toLocaleTimeString();
+            consoleLog.innerHTML += `[${timestamp}] ${type.toUpperCase()}: ${message}\n`;
+            console.log(message);
+        }
+
+        function showResult(elementId, data, isSuccess) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = `result ${isSuccess ? 'success' : 'error'}`;
+            element.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+        }
+
+        async function testHealth() {
+            log('Testing health endpoint...');
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                log('Health check successful');
+                showResult('healthResult', data, true);
+            } catch (error) {
+                log(`Health check failed: ${error.message}`, 'error');
+                showResult('healthResult', `Error: ${error.message}`, false);
+            }
+        }
+
+        async function testGetEvents() {
+            log('Getting all events...');
+            try {
+                const response = await fetch(`${API_BASE}/api/events`);
+                const data = await response.json();
+                log(`Got ${data.data?.length || 0} events`);
+                showResult('getEventsResult', data, true);
+            } catch (error) {
+                log(`Get events failed: ${error.message}`, 'error');
+                showResult('getEventsResult', `Error: ${error.message}`, false);
+            }
+        }
+
+        async function testCreateSimple() {
+            log('Creating simple test event...');
+            const eventData = {
+                title: "Debug Test Event",
+                description: "Testing event creation from debug page",
+                date: "2025-06-15",
+                location: "Test City",
+                capacity: 50
+            };
+
+            log(`Sending data: ${JSON.stringify(eventData)}`);
+
+            try {
+                const response = await fetch(`${API_BASE}/api/events`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(eventData)
+                });
+
+                log(`Response status: ${response.status} ${response.statusText}`);
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    log(`Event created successfully! ID: ${data.data?.id}`);
+                    showResult('createSimpleResult', data, true);
+                } else {
+                    log(`Event creation failed: ${JSON.stringify(data)}`, 'error');
+                    showResult('createSimpleResult', data, false);
+                }
+            } catch (error) {
+                log(`Create event failed: ${error.message}`, 'error');
+                showResult('createSimpleResult', `Error: ${error.message}\n\nStack: ${error.stack}`, false);
+            }
+        }
+
+        async function testCreateForm(event) {
+            event.preventDefault();
+            log('Creating event from form...');
+
+            const eventData = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                date: document.getElementById('date').value,
+                location: document.getElementById('location').value,
+                capacity: parseInt(document.getElementById('capacity').value)
+            };
+
+            log(`Form data: ${JSON.stringify(eventData)}`);
+
+            try {
+                const response = await fetch(`${API_BASE}/api/events`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(eventData)
+                });
+
+                log(`Response status: ${response.status}`);
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    log(`Event created! ID: ${data.data?.id}`);
+                    showResult('createFormResult', data, true);
+                } else {
+                    log(`Failed: ${JSON.stringify(data)}`, 'error');
+                    showResult('createFormResult', data, false);
+                }
+            } catch (error) {
+                log(`Error: ${error.message}`, 'error');
+                showResult('createFormResult', `Error: ${error.message}`, false);
+            }
+        }
+
+        async function testCORS() {
+            log('Testing CORS...');
+            try {
+                const response = await fetch(`${API_BASE}/api/events`, {
+                    method: 'OPTIONS'
+                });
+
+                const headers = {};
+                response.headers.forEach((value, key) => {
+                    headers[key] = value;
+                });
+
+                log('CORS headers received');
+                showResult('corsResult', {
+                    status: response.status,
+                    headers: headers
+                }, true);
+            } catch (error) {
+                log(`CORS test failed: ${error.message}`, 'error');
+                showResult('corsResult', `Error: ${error.message}`, false);
+            }
+        }
+
+        // Auto-run health check on load
+        window.addEventListener('load', () => {
+            log('Debug page loaded');
+            testHealth();
+        });
+    </script>
+</body>
+
+</html>
